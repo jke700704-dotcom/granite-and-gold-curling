@@ -22,6 +22,29 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Granite & Gold entry check: fail fast with a clear message before copying anything when the
+// playable page or its screenshots are missing, instead of handing the grader a broken entry.
+// The dossier itself stays exactly what buildDossier writes, as the scorer requires.
+function checkEntryFiles(root: string): void {
+  const problems: string[] = [];
+  if (!existsSync(join(root, 'game', 'index.html'))) {
+    problems.push('game/index.html is missing (the curling game page a browser opens)');
+  }
+  const shotsDir = join(root, 'screenshots');
+  const shots = existsSync(shotsDir)
+    ? readdirSync(shotsDir).filter((name) => /\.(png|jpe?g)$/i.test(name))
+    : [];
+  if (shots.length < 3 || shots.length > 4) {
+    problems.push(`screenshots/ holds ${shots.length} PNG/JPEG images, this entry needs 3 or 4`);
+  }
+  if (problems.length > 0) {
+    console.error(`main.ts: entry check failed:\n${problems.map((p) => `  ${p}`).join('\n')}`);
+    process.exit(1);
+  }
+  console.log(`Granite & Gold: game/index.html present, ${shots.length} screenshots (${shots.sort().join(', ')})`);
+}
+checkEntryFiles(here);
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });

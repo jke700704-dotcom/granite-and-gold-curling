@@ -1,5 +1,9 @@
 # Granite & Gold — a curling duel on midnight ice
 
+![make.fun](https://make.fun/badge/best-curling-game-20261228-2125.svg)
+![rank](https://make.fun/badge/best-curling-game-20261228-2125/jke700704-dotcom/granite-and-gold-curling/rank.svg)
+![reward](https://make.fun/badge/best-curling-game-20261228-2125/jke700704-dotcom/granite-and-gold-curling/reward.svg)
+
 An original, complete curling game that plays offline in a desktop browser from its own
 static files. Entry for the make.fun bounty "Make the best curling game"
 (best-curling-game-20261228-2125).
@@ -32,3 +36,5 @@ Run the hand-in locally: `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts`
 ## License
 
 MIT (see LICENSE).
+
+Bounty: [Make the best curling game](https://make.fun/bounty/best-curling-game-20261228-2125)
