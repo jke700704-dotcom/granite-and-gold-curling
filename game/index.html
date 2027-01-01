@@ -22,6 +22,7 @@ canvas{display:block;width:100%;border-radius:14px;box-shadow:0 18px 50px rgba(0
 <span class="pill">🔴 You <b id="sy">0</b></span>
 <span class="pill">🟡 Rival <b id="sr">0</b></span>
 <span class="pill">Hammer <b id="hammer">You</b></span>
+<span class="pill">Counting <b id="counting">—</b></span>
 <select id="diff"><option value="0">Club</option><option value="1" selected>Provincial</option><option value="2">World</option></select>
 <button id="restart">↻ New match</button>
 </div></header>
@@ -56,17 +57,29 @@ function aiThrow(){const d=+$('diff').value,err=[46,26,12][d];
  const a=.055,sp=Math.sqrt(2*a*L)*(1+(Math.random()*2-1)*[0.09,0.05,0.025][d]);
  deliver('rival',dx/L*sp,dy/L*sp,(Math.random()*2-1)*.5);msg('Rival delivers… sweep is theirs alone!');}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// stones currently counting: in the house and closer than the rival's best
+function countingStones(){const live=stones.filter(s=>dist(s,HOUSE)<=118+R);
+ if(!live.length)return[];
+ live.sort((a,b)=>dist(a,HOUSE)-dist(b,HOUSE));const win=live[0].team;
+ const bestOther=Math.min(...live.filter(s=>s.team!==win).map(s=>dist(s,HOUSE)),1e9);
+ return live.filter(s=>s.team===win&&dist(s,HOUSE)<bestOther);}
+let lastCountTxt='';
+function updateCounting(){const cs=countingStones();
+ const txt=cs.length?((cs[0].team==='you'?'🔴 You +':'🟡 Rival +')+cs.length):'—';
+ if(txt!==lastCountTxt){lastCountTxt=txt;$('counting').textContent=txt;}
+ return cs;}
 function physics(){let any=false;
  for(const s of stones){if(!s.moving)continue;any=true;
   const sp=Math.hypot(s.vx,s.vy);
   if(sp<.06){s.moving=false;s.vx=s.vy=0;continue;}
-  const fr=(sweeping&&s.team==='you')?.030:.055;
+  const fr=(sweeping&&s.team==='you')?.016:.055; // hard sweeping: friction drops ~70%, stone carries noticeably further
   const ns=Math.max(0,sp-fr);s.vx*=ns/sp;s.vy*=ns/sp;
   // curl: lateral bend grows as stone slows
   const bend=s.spin*0.010*(1.6-ns/7);const px=-s.vy/(sp||1),py=s.vx/(sp||1);
   s.vx+=px*bend;s.vy+=py*bend;
   s.x+=s.vx;s.y+=s.vy;
-  if(s.team==='you'&&s.moving){trail.push({x:s.x,y:s.y,a:.5});if(sweeping)brush.push({x:s.x+26,y:s.y+(Math.random()*36-18),a:.9});}
+  if(s.team==='you'&&s.moving){trail.push({x:s.x,y:s.y,a:.5});
+   if(sweeping)for(let k=0;k<3;k++)brush.push({x:s.x+18+k*14,y:s.y+(Math.random()*44-22),a:.95});}
   if(s.y<R+26||s.y>H-R-26||s.x>W-R-10||s.x<40){s.moving=false;s.out=true;}
  }
  // collisions (elastic, equal mass)
@@ -152,6 +165,8 @@ function draw(){x.save();if(shake>0){x.translate((Math.random()-.5)*shake,(Math.
   x.beginPath();x.arc(60+i*26,H-52,9,0,7);x.fillStyle=i<4-thrown.rival?'#f2b705':'rgba(0,0,0,.15)';x.fill();}
  x.fillStyle='#0d2f4d';x.font='bold 12px Arial';x.textAlign='left';x.fillText('YOUR STONES',48,34);x.fillText('RIVAL STONES',48,H-72);
  for(const s of stones)stone(s);
+ for(const s of updateCounting()){x.beginPath();x.arc(s.x,s.y,R+6,0,7);
+  x.strokeStyle='rgba(255,180,0,.95)';x.lineWidth=3;x.setLineDash([6,5]);x.stroke();x.setLineDash([]);}
  // aiming
  if(state==='aim'&&turn==='you'){stone({x:HACK.x,y:HACK.y,team:'you'});
   if(drag&&drag.cur){const dx=HACK.x-drag.cur.x,dy=HACK.y-drag.cur.y,L=Math.hypot(dx,dy);
@@ -162,7 +177,10 @@ function draw(){x.save();if(shake>0){x.translate((Math.random()-.5)*shake,(Math.
   x.fillStyle='#0d2f4d';x.font='bold 15px Arial';x.textAlign='center';
   x.fillText('curl '+(curl<0?'◀ '.repeat(-curl*4):curl>0?'▶ '.repeat(curl*4):'· straight ·'),HACK.x,HACK.y+58);}
  if(state==='slide'&&sweeping){const s=stones.find(s=>s.moving&&s.team==='you');
-  if(s){x.font='34px serif';x.fillText('🧹',s.x+34,s.y-16);}}
+  if(s){x.font='34px serif';x.fillText('🧹',s.x+34,s.y-16);
+   x.beginPath();x.arc(s.x,s.y,R+9,-.9,.9);x.strokeStyle='rgba(255,190,60,.9)';x.lineWidth=5;x.stroke();
+   x.fillStyle='#b45309';x.font='bold 16px Arial';x.textAlign='center';
+   x.fillText('SWEEPING! friction down',s.x,s.y-R-18);}}
  for(const p of particles){x.beginPath();x.arc(p.x,p.y,2.5,0,7);x.fillStyle='rgba(255,255,255,'+p.a+')';x.fill();p.x+=p.vx;p.y+=p.vy;p.a-=.05;}
  particles=particles.filter(p=>p.a>0);
  x.restore();}
